@@ -6,15 +6,16 @@ export const actions = {
         const username = data.get("username")
         const email = data.get("email")
         const password = data.get("password")
-        const password_confirm = data.get("password_confirm")
+        // const password_confirm = data.get("password_confirm")
 
-        if(!username || !email || !password || !password_confirm){
+        // if(!username || !email || !password || !password_confirm){
+        if(!username || !email || !password){
             return fail(400, {incorrect: true, message: "Fields can't be left blank"})
         }
 
-        if(password_confirm !== password){
-            return fail(400, {incorrect: true, message: "Passwords do not match. Please try again"})
-        }
+        // if(password_confirm !== password){
+        //     return fail(400, {incorrect: true, message: "Passwords do not match. Please try again"})
+        // }
 
         const res = await fetch("http://127.0.0.1:8000/auth/sign_up/", {
             method: "POST",

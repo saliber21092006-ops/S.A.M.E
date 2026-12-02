@@ -87,6 +87,7 @@
 							generating={store.streaming && i === lastIndex && message.role === 'assistant'}
 							canRegenerate={i === lastIndex && message.role === 'assistant'}
 							onregenerate={() => store.regenerate()}
+							ondelete={() => store.delete_message(message.id)}
 						/>
 					{/each}
 
@@ -111,8 +112,8 @@
 				</button>
 			{/if}
 			<!-- the textarea (input field) -->
-			<Composer onsend={(/** @type {any} */ text) => store.send(text, [])} onstop={() => store.stop()} streaming={store.streaming} />
-			<p class="note">AI can make mistakes. Check important information.</p>
+			<Composer onsend={(/** @type {any} */ text, files) => store.send(text, files)} onstop={() => store.stop()} streaming={store.streaming} />
+			<p class="note">SAME can make mistakes. Check important information.</p>
 		</div>
 	</footer>
 </div>

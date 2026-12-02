@@ -11,7 +11,7 @@ import { goto } from "$app/navigation";
 // import { _ApiFetcher } from "../../routes/chat/+page";
 
 export class AIChatStore {
-	/** @type {{ id: string, role: 'user' | 'assistant', content: string }[]} */
+	/** @type {{ id: string, role: 'user' | 'assistant' | '', content: string, attachments: []}[]} */
 	messages = $state([]);
 	streaming = $state(false);
 	uploading = $state(false)
@@ -21,6 +21,9 @@ export class AIChatStore {
 	/** @type {[]} */
 	chats = $state([])
 	activeChatId = $state(null)
+
+	/**@type {{id: string, role: 'user' | 'assistant', content: string, attachments: []}[]} */
+	msgs = $state([])
 
 	/** @type {((chatId: string) => void) | null} called once, right after a brand-new chat has been created */
 	onChatCreated = null
@@ -84,35 +87,35 @@ export class AIChatStore {
 		console.log("LOADDBMET", this.messages)
 	}
 
-	/** @param {string} text */
-	async __send(text) {
-		console.log("1. Got here")
-		const content = text.trim();
-		if (!content || this.streaming) return;
-		this.error = null;
-		this.messages.push({ id: crypto.randomUUID(), role: 'user', content });
-		console.log("2. ", content)
-		await this.#generate();
-	}
+	// /** @param {string} text */
+	// async __send(text) {
+	// 	console.log("1. Got here")
+	// 	const content = text.trim();
+	// 	if (!content || this.streaming) return;
+	// 	this.error = null;
+	// 	this.messages.push({ id: crypto.randomUUID(), role: 'user', content });
+	// 	console.log("2. ", content)
+	// 	await this.#generate();
+	// }
 
-	/** Drop the last answer (if any) and ask again. Also used to retry after an error. */
-	async _regenerate() {
-		if (this.streaming) return;
-		// while (this.messages.at(-1)?.role === 'assistant') this.messages.pop();
-		// if (!this.messages.length) return;
-		// this.error = null;
-		// await this.#generate();
+	// /** Drop the last answer (if any) and ask again. Also used to retry after an error. */
+	// async _regenerate() {
+	// 	if (this.streaming) return;
+	// 	// while (this.messages.at(-1)?.role === 'assistant') this.messages.pop();
+	// 	// if (!this.messages.length) return;
+	// 	// this.error = null;
+	// 	// await this.#generate();
 
-		console.log("/////////////////////////////", this.messages.at(-2))
-		while(this.messages.at(-1)?.role === 'assistant') this.messages.pop()
-		console.log(this.messages.at(-1)?.content)
-		let user_last_message = this.messages.at(-1)?.content
+	// 	console.log("/////////////////////////////", this.messages.at(-2))
+	// 	while(this.messages.at(-1)?.role === 'assistant') this.messages.pop()
+	// 	console.log(this.messages.at(-1)?.content)
+	// 	let user_last_message = this.messages.at(-1)?.content
 
-		if(!user_last_message) return
-		this.error = null
-		await this.gen(user_last_message, [])
+	// 	if(!user_last_message) return
+	// 	this.error = null
+	// 	await this.gen(user_last_message, [])
 
-	}
+	// }
 
 	/** Stop the current response. Whatever has streamed so far is kept. */
 	stop() {
@@ -125,55 +128,90 @@ export class AIChatStore {
 		this.error = null;
 	}
 
-	// old unused generate 
-	async #generate() {
-		const history = this.messages.map(({ role, content }) => ({ role, content }));
+	async delete_message(msg_id){
+		if(!confirm("Delete this message?")) return
 
-		this.messages.push({ id: crypto.randomUUID(), role: 'assistant', content: '' });
-		// Read it back from the array so we hold the reactive proxy, not the raw object.
-		const reply = this.messages[this.messages.length - 1];
+		try{
+			const res = await fetch(`http://127.0.0.1:8000/api/chat/message/${msg_id}/delete/`, {
+				method: 'DELETE',
+				credentials: 'include'
+			})
 
-		this.streaming = true;
-		this.#controller = new AbortController();
+			let result = await res.json()
 
-		try {
-			console.log(this.#endpoint)
-			// const res = await apiFetcher(this.#endpoint, {
-			const res = await fetch("http://127.0.0.1:8000/api/chat/stream/", {
-				method: 'POST',
-				credentials: 'include',
-				headers: { 
-					'content-type': 'application/json',
-					// 'Authorization': `Bearer ${sessionStorage.getItem('access')}`
-				},
-				body: JSON.stringify({ messages: history }),
-				signal: this.#controller.signal
-			});
-
-			if (!res.ok || !res.body) {
-				throw new Error(
-					res.status === 401 ? 'Please sign in to continue.' : `Request failed (${res.status}).`
-				);
+			if(!res.ok){
+				console.error(result.message)
+				return
 			}
 
-			const reader = res.body.getReader();
-			const decoder = new TextDecoder();
-			while (true) {
-				const { done, value } = await reader.read();
-				if (done) break;
-				reply.content += decoder.decode(value, { stream: true });
-			}
-		} catch (err) {
-			if (err?.name !== 'AbortError') {
-				this.error = err?.message || 'Something went wrong. Please try again.';
-			}
-		} finally {
-			this.streaming = false;
-			this.#controller = null;
-			// Nothing came back (error or instant stop): remove the empty placeholder.
-			if (!reply.content) this.messages = this.messages.filter((m) => m.id !== reply.id);
+			alert(`${result.message}`)
+			let a = this.messages[this.messages.length - 1]
+			this.messages.forEach((msg)=>{
+				if(msg.id === msg_id){
+					// console.log(msg.id)
+					msg['attachments'] = []
+					msg['content'] = ''
+					msg['id'] = ''
+					msg['role'] = ''
+				}
+			})
+			console.log(a.role)
+			// window.location.reload()
+		}
+		catch(err){
+			throw new Error(`Error while deleting, ${err}`)
 		}
 	}
+
+	// // old unused generate 
+	// async #generate() {
+	// 	const history = this.messages.map(({ role, content }) => ({ role, content }));
+
+	// 	this.messages.push({ id: crypto.randomUUID(), role: 'assistant', content: '' });
+	// 	// Read it back from the array so we hold the reactive proxy, not the raw object.
+	// 	const reply = this.messages[this.messages.length - 1];
+
+	// 	this.streaming = true;
+	// 	this.#controller = new AbortController();
+
+	// 	try {
+	// 		console.log(this.#endpoint)
+	// 		// const res = await apiFetcher(this.#endpoint, {
+	// 		const res = await fetch("http://127.0.0.1:8000/api/chat/stream/", {
+	// 			method: 'POST',
+	// 			credentials: 'include',
+	// 			headers: { 
+	// 				'content-type': 'application/json',
+	// 				// 'Authorization': `Bearer ${sessionStorage.getItem('access')}`
+	// 			},
+	// 			body: JSON.stringify({ messages: history }),
+	// 			signal: this.#controller.signal
+	// 		});
+
+	// 		if (!res.ok || !res.body) {
+	// 			throw new Error(
+	// 				res.status === 401 ? 'Please sign in to continue.' : `Request failed (${res.status}).`
+	// 			);
+	// 		}
+
+	// 		const reader = res.body.getReader();
+	// 		const decoder = new TextDecoder();
+	// 		while (true) {
+	// 			const { done, value } = await reader.read();
+	// 			if (done) break;
+	// 			reply.content += decoder.decode(value, { stream: true });
+	// 		}
+	// 	} catch (err) {
+	// 		if (err?.name !== 'AbortError') {
+	// 			this.error = err?.message || 'Something went wrong. Please try again.';
+	// 		}
+	// 	} finally {
+	// 		this.streaming = false;
+	// 		this.#controller = null;
+	// 		// Nothing came back (error or instant stop): remove the empty placeholder.
+	// 		if (!reply.content) this.messages = this.messages.filter((m) => m.id !== reply.id);
+	// 	}
+	// }
 
 	// new DB message loader
 	async _loadDBMessages(chat_id = this.activeChatId){
@@ -235,7 +273,8 @@ export class AIChatStore {
 
 	// Sends a message. If there is no active chat yet, gen() creates one first.
 	async send(content = "", attachments = []){
-		await this.gen(content, attachments)
+		// await this.gen(content, attachments)
+		await this.gen_msg(content, attachments)
 	}
 
 	// Creates the chat on the backend (POST /api/chat/new-chat/) and returns its id.
@@ -255,90 +294,90 @@ export class AIChatStore {
 	}
 
 	// new message generator 
-	async gen(text="", files = []){
-		const content = text.trim()
-		if(this.streaming || !content && !files.length) return
+	// async gen(text="", files = []){
+	// 	const content = text.trim()
+	// 	if(this.streaming || !content && !files.length) return
 
-		this.streaming = true
-		this.error = null
-		this.#controller = new AbortController()
+	// 	this.streaming = true
+	// 	this.error = null
+	// 	this.#controller = new AbortController()
 
-		// Show the user's message and an empty assistant bubble (the "thinking" dots) straight away.
-		// Before, they were only added once the server had replied, which can take a while, so the
-		// screen looked frozen.
-		this.messages.push({ id: crypto.randomUUID(), role: "user", content })
-		this.messages.push({ id: crypto.randomUUID(), role: "assistant", content: "" })
-		// Read it back from the array so we hold the reactive proxy, not the raw object. Writing to the
-		// raw object is invisible to Svelte, which is why the streamed text never showed up.
-		const reply = this.messages[this.messages.length - 1]
+	// 	// Show the user's message and an empty assistant bubble (the "thinking" dots) straight away.
+	// 	// Before, they were only added once the server had replied, which can take a while, so the
+	// 	// screen looked frozen.
+	// 	this.messages.push({ id: crypto.randomUUID(), role: "user", content })
+	// 	this.messages.push({ id: crypto.randomUUID(), role: "assistant", content: "" })
+	// 	// Read it back from the array so we hold the reactive proxy, not the raw object. Writing to the
+	// 	// raw object is invisible to Svelte, which is why the streamed text never showed up.
+	// 	const reply = this.messages[this.messages.length - 1]
 
-		try{
-			// First message of a new chat: create it, show it in the sidebar, and let the page move to /chat/<id>
-			if(!this.activeChatId){
-				this.activeChatId = await this.#createChat(content)
-				this.loadChats()
-				console.log(this.activeChatId)
-				if(this.onChatCreated){
-					this.onChatCreated?.(this.activeChatId)
-				}
-				else{
-					console.log("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa")
-					// goto(`/chat/${this.activeChatId}`, {replaceState: true, keepFocus: true, noScroll: true})
-					goto(`/chat/${this.activeChatId}`, {replace: true, reset: false})
-						.catch((err)=> console.error("Could nit open the new chat page", err))
-				}
-			}
+	// 	try{
+	// 		// First message of a new chat: create it, show it in the sidebar, and let the page move to /chat/<id>
+	// 		if(!this.activeChatId){
+	// 			this.activeChatId = await this.#createChat(content)
+	// 			this.loadChats()
+	// 			console.log(this.activeChatId)
+	// 			if(this.onChatCreated){
+	// 				this.onChatCreated?.(this.activeChatId)
+	// 			}
+	// 			else{
+	// 				console.log("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa")
+	// 				// goto(`/chat/${this.activeChatId}`, {replaceState: true, keepFocus: true, noScroll: true})
+	// 				goto(`/chat/${this.activeChatId}`, {replace: true, reset: false})
+	// 					.catch((err)=> console.error("Could nit open the new chat page", err))
+	// 			}
+	// 		}
 
-			const formData = new FormData()
-			formData.append("content", content)
-			formData.append("chat_id", this.activeChatId)
-			for(const file of files){
-				formData.append("attachments", file)
-			}
+	// 		const formData = new FormData()
+	// 		formData.append("content", content)
+	// 		formData.append("chat_id", this.activeChatId)
+	// 		for(const file of files){
+	// 			formData.append("attachments", file)
+	// 		}
 
-			const response = await fetch("http://127.0.0.1:8000/api/chat/streams/", {
-				method: "POST",
-				credentials: "include",
-				body: formData,
-				signal: this.#controller.signal
-			})
+	// 		const response = await fetch("http://127.0.0.1:8000/api/chat/streams/", {
+	// 			method: "POST",
+	// 			credentials: "include",
+	// 			body: formData,
+	// 			signal: this.#controller.signal
+	// 		})
 
-			if (!response.ok || !response.body) {
-				throw new Error(
-					response.status === 401 ? 'Please sign in to continue.' : `Request failed (${response.status}).`
-				);
-			}
+	// 		if (!response.ok || !response.body) {
+	// 			throw new Error(
+	// 				response.status === 401 ? 'Please sign in to continue.' : `Request failed (${response.status}).`
+	// 			);
+	// 		}
 
-			const reader = response.body.getReader()
-			const decoder = new TextDecoder()
+	// 		const reader = response.body.getReader()
+	// 		const decoder = new TextDecoder()
 
-			while(true){
-				const {done, value} = await reader.read()
-				if(done) break
-				reply.content += decoder.decode(value, {stream: true})
-			}
+	// 		while(true){
+	// 			const {done, value} = await reader.read()
+	// 			if(done) break
+	// 			reply.content += decoder.decode(value, {stream: true})
+	// 		}
 
-			reply.content += decoder.decode()
+	// 		reply.content += decoder.decode()
 
-			if(!reply.content){
-				this.error = "No response was received. Please try again."
-			}
-		}
-		catch(err){
-			if(err?.name !== 'AbortError'){
-				console.error(err)
-				this.error = err?.message || 'Something went wrong. Please try again.'
-			}
-		}
-		finally{
-			this.streaming = false
-			this.#controller = null
-			// nothing came back (error, or stopped straight away): drop the empty bubble
-			if(!reply.content) this.messages = this.messages.filter((m) => m.id !== reply.id)
-			// refresh the sidebar (new chat, updated order)
-			this.loadChats()
-		}
-	}
+	// 		if(!reply.content){
+	// 			this.error = "No response was received. Please try again."
+	// 		}
+	// 	}
+	// 	catch(err){
+	// 		if(err?.name !== 'AbortError'){
+	// 			console.error(err)
+	// 			this.error = err?.message || 'Something went wrong. Please try again.'
+	// 		}
+	// 	}
+	// 	finally{
+	// 		this.streaming = false
+	// 		this.#controller = null
+	// 		// nothing came back (error, or stopped straight away): drop the empty bubble
+	// 		if(!reply.content) this.messages = this.messages.filter((m) => m.id !== reply.id)
+	// 		// refresh the sidebar (new chat, updated order)
+	// 		this.loadChats()
+	// 	}
+	// }
 
 	async regenerate(){
 		if(this.streaming) return
@@ -395,6 +434,95 @@ export class AIChatStore {
 		}
 	}
 
+	/**
+	 * @param {*} content 
+	 * @param {*} _attachments 
+	 */
+	async gen_msg(content = "", _attachments = []){
+		if(this.streaming) return
+
+		if( !content.trim() && !_attachments.length ){
+			this.error = "Field cannot be left blank! Send message or file"
+			return
+		}
+
+		this.streaming = true
+		this.error = null
+		this.#controller = new AbortController()
+
+		// this.msgs.push({'id': crypto.randomUUID(), 'role': 'user', 'content': content, 'attachments': _attachments})
+		// this.msgs.push({'id': crypto.randomUUID(), 'role': 'assistant', 'content': '', 'attachments': []})
+
+		this.messages.push({'id': crypto.randomUUID(), 'role': 'user', 'content': content, 'attachments': _attachments})
+		this.messages.push({'id': crypto.randomUUID(), 'role': 'assistant', 'content': '', 'attachments': []})
+
+		console.log('MSGS===', this.messages)
+
+		const reply = this.messages[this.messages.length -1]
+
+		try{
+			if(!this.activeChatId){
+				const con = content || "This is a new conversation"
+				this.activeChatId = await this.#createChat(con)
+				this.loadChats()
+
+				if(this.onChatCreated){
+					this.onChatCreated?.(this.activeChatId)
+				}
+				else{
+					goto(`/chat/${this.activeChatId}`, {replace: true, reset: false}).catch((err)=> console.error("Could nit open the new chat page", err))
+				}
+			}
+
+			const _formdata = new FormData()
+			_formdata.append("chat_id", this.activeChatId)
+			_formdata.append("content", content)
+			if(_attachments.length){
+				for(const attachment of _attachments){
+					_formdata.append("attachments", attachment)
+				}
+			}
+
+			const res = await fetch("http://127.0.0.1:8000/api/chat/streams/", {
+				method: "POST",
+				credentials: "include",
+				body: _formdata,
+				signal: this.#controller.signal
+			})
+
+			if(!res.ok || !res.body){
+				throw new Error(res.status === 401 ? 'Please sign in to continue.' : `Request failed (${res.status}).`)
+			}
+
+			const reader = res.body.getReader()
+			const decoder = new TextDecoder()
+
+			while(true){
+				const {done, value} = await reader.read()
+				if(done) break
+				reply.content += decoder.decode(value, {stream: true})
+			}
+
+			reply.content += decoder.decode()
+			if(!reply.content){
+				this.error = "No response was received. Try again please"
+			}
+		}
+		catch(err){
+			if(err?.name !== 'AbortError'){
+				console.error(err)
+				this.error = err?.message || 'Something went wrong. Please try again.'
+			}
+		}
+		finally{
+			this.streaming = false
+			this.error = null
+			if(!reply.content) this.messages = this.messages.filter((m) => m.id !== reply.id)
+			this.loadChats()
+		}
+
+	}
+
 }
 
-export const chatStore = new AIChatStore({endpoint: 'http://127.0.0.1:8000/api/chat/stream/'})
+export const chatStore = new AIChatStore({endpoint: 'http://127.0.0.1:8000/api/chat/streams/'})
