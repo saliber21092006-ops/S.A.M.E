@@ -5,3 +5,27 @@
 body{
     background: black;
 }
+
+body {
+  background: #faf9f6;
+  color: #1d1c1a;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #1b1a18;
+    color: #efede8;
+  }
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}

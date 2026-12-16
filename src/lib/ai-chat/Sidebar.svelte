@@ -81,6 +81,24 @@
 		New chat
 	</button>
 
+	<!-- <a class="agent-entry" href="/agent" aria-label="Open agent workspace">
+		<span class="agent-entry-icon">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+				<rect x="4" y="7" width="16" height="13" rx="4" /><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6"/>
+			</svg>
+		</span>
+		<span>Agent workspace</span><span class="agent-entry-arrow">↗</span>
+	</a> -->
+
+	<a class="agents-link" href="/agents" onclick={onnavigate} data-sveltekit-preload-data="hover">
+		<span class="plus alt">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M12 4v3M8 7h8a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4zM9 12v1.5M15 12v1.5" />
+			</svg>
+		</span>
+		Agents
+	</a>
+
 	<div class="search">
 		<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
 			<circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" />
@@ -186,8 +204,23 @@
 		font-weight: 500;
 		cursor: pointer;
 	}
-	.new:hover {
+	.new:hover,
+	.agents-link:hover {
 		background: var(--c-hover);
+	}
+	.agents-link {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 10px;
+		border-radius: 12px;
+		color: var(--c-text);
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.agents-link:focus-visible {
+		outline: 2px solid var(--c-accent);
+		outline-offset: -2px;
 	}
 	.plus {
 		display: grid;
@@ -198,6 +231,37 @@
 		background: var(--c-accent);
 		color: var(--c-on-accent);
 	}
+	/* .agent-entry {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 2px 4px 8px;
+		padding: 9px 10px;
+		border: 1px solid var(--c-border);
+		border-radius: 10px;
+		color: var(--c-text);
+		background: var(--c-surface);
+		text-decoration: none;
+		font-size: 0.88rem;
+		font-weight: 600;
+	}
+	.agent-entry:hover {
+		background: var(--c-surface-2);
+	}
+	.agent-entry-icon {
+		width: 25px;
+		height: 25px;
+		display: grid;
+		place-items: center;
+		border-radius: 8px;
+		background: #eee5da;
+		color: #865d3e;
+	}
+	.agent-entry-arrow {
+		margin-left: auto;
+		color: var(--c-muted);
+	} */
+
 	.search {
 		position: relative;
 		margin: 2px 4px 6px;

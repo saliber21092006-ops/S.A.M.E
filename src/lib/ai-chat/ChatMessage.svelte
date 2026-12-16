@@ -43,9 +43,9 @@
 			throw new Error(`Error while deleting, ${err}`)
 		}
 	}
-</script>
+</script> -->
 
-<close>
+<!-- <close>
 {#if message.role === 'user'}
 	<div class="msg user">
 		<div class="bubble">{message.content}</div>
@@ -72,9 +72,9 @@
 		{/if}
 	</div>
 {/if}
-</close>
+</close> -->
 
-<style>
+<!-- <style>
 	.msg {
 		animation: in 0.2s ease-out;
 	}
@@ -182,6 +182,7 @@
 
 <script>
 	import Markdown from './Markdown.svelte';
+	import ProgressSteps from './ProgressSteps.svelte';
 	import { formatSize, normalizeAttachments } from './file-utils.js';
 
 	/**
@@ -284,9 +285,12 @@
 	</div>
 {:else}
 	<div class="msg assistant">
-		{#if generating && (!message.content || !message.attachments)}
+		{#if message.steps?.length}
+			<ProgressSteps steps={message.steps} {generating} stopped={message.stopped} />
+		{/if}
+		{#if generating && !message.content && !message.steps?.length}
 			<div class="thinking" role="status" aria-label="Assistant is thinking"><i></i><i></i><i></i></div>
-		{:else}
+		{:else if message.content || ai_attachments.length}
 			<div class="answer" class:streaming={generating}>
 				<Markdown content={message.content} />
 				{#if ai_attachments.length}
@@ -315,6 +319,9 @@
 				</ul>
 				{/if}
 			</div>
+		{/if}
+		{#if message.stopped && !generating}
+			<p class="stopped">Response stopped.</p>
 		{/if}
 
 
@@ -439,6 +446,12 @@
 	}
 	.thinking i:nth-child(3) {
 		animation-delay: 0.3s;
+	}
+	.stopped {
+		margin: 4px 0 0;
+		color: var(--c-muted);
+		font-size: 0.82rem;
+		font-style: italic;
 	}
 	.actions {
 		display: flex;
