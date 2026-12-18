@@ -72,14 +72,14 @@
 				<div class="top">
 					<span class="tile tone-{toneOf(agent.id)}"><Icon name={agent.icon} size={22} /></span>
 					<div class="who">
-						<h2>{agent.agent_name}</h2>
+						<h2>{agent.name}</h2>
 						<StatusBadge {status} />
 					</div>
-					<Menu items={ui.agentActions(agent)} label="Actions for {agent.agent_name}" />
+					<Menu items={ui.agentActions(agent)} label="Actions for {agent.name}" />
 				</div>
 
-				<!-- <p class="desc">{agent.description || 'No description yet.'}</p> -->
-				<p class="desc">{agent.agent_description || 'No description yet.'}</p>
+				<p class="desc">{agent.description || 'No description yet.'}</p>
+				<!-- <p class="desc">{agent.agent_description || 'No description yet.'}</p> -->
 
 				<ul class="meta" aria-label="Details">
 					<!-- <li><Icon name="cpu" size={14} /> {agent.model}</li> -->
@@ -87,7 +87,7 @@
 
 					<!-- <li><Icon name="wrench" size={14} /> {agent.tools.length} {agent.tools.length === 1 ? 'tool' : 'tools'}</li>
 					<li><Icon name="link" size={14} /> {agent.apps.length} {agent.apps.length === 1 ? 'app' : 'apps'}</li> -->
-					<li><Icon name="wrench" size={14} /> {agent.agent_tools.length} {agent.agent_tools.length === 1 ? 'tool' : 'tools'}</li>
+					<li><Icon name="wrench" size={14} /> {agent.tools.length} {agent.tools.length === 1 ? 'tool' : 'tools'}</li>
 					<!-- <li><Icon name="link" size={14} /> {agent.apps.length} {agent.apps.length === 1 ? 'app' : 'apps'}</li> -->
 				</ul>
 

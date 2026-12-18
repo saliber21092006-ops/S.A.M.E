@@ -31,7 +31,7 @@ export async function apiFetcher(url, options = {}) {
         ...options,
         credentials: 'include',
         headers: {
-            'Content-type': 'application/json',
+            // 'Content-type': 'application/json',
             ...options.headers
         }
     })
